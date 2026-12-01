@@ -1,4 +1,5 @@
 import sys
+import concurrent.futures
 
 def getinput():
     input_data = sys.stdin.read().strip().split('\n')
@@ -15,16 +16,6 @@ def getinput():
         if guard_position:
             break
     return data, guard_position
-
-def main():
-    data, guard_position = getinput()
-    heigh, lengt = len(data), len(data[0])
-    possible_obstacles = sum(check_new_obstruction(new_guard_x, new_guard_y,data, guard_position, heigh, lengt) for new_guard_x in range(lengt) for new_guard_y in range(heigh) if data[new_guard_x][new_guard_y] == ".")
-    
-    print(f'The elf can place {possible_obstacles} obstacles in diferent position to lock the guard in a loop.')
-
-
-
 
 def check_new_obstruction(new_guard_x, new_guard_y, data, guard_position, heigh, lengt):
   i, j = guard_position[0], guard_position[1]
@@ -47,6 +38,21 @@ def check_new_obstruction(new_guard_x, new_guard_y, data, guard_position, heigh,
       i += direction_x
       j += direction_y
   return False
+
+def main():
+    data, guard_position = getinput()
+    heigh, lengt = len(data), len(data[0])
+    num_threads = 512
+    with concurrent.futures.ThreadPoolExecutor(max_workers=num_threads) as executor:
+      futures = [
+        executor.submit(check_new_obstruction, new_guard_x, new_guard_y, data, guard_position, heigh, lengt)
+        for new_guard_x in range(heigh)
+        for new_guard_y in range(lengt)
+        if data[new_guard_x][new_guard_y] == "."
+      ]
+    possible_obstacles = sum(future.result() for future in concurrent.futures.as_completed(futures))
+    
+    print(f'The elf can place {possible_obstacles} obstacles in diferent position to lock the guard in a loop.')
 
 
 if __name__ == '__main__':
